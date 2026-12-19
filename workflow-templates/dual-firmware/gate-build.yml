@@ -1,10 +1,14 @@
 name: gate-build
-run-name: Smoothie gate PR ${{ inputs.pr_number }}
+run-name: Smoothie gate PR ${{ inputs.pr_number }} ${{ inputs.comparison }}
 
 # Installation candidate. Its numeric workflow ID/path must match GATE_POLICY_JSON.
 on:
   workflow_dispatch:
     inputs:
+      comparison:
+        description: Digest of the authenticated pull request base and head
+        required: true
+        type: string
       pr_number:
         description: Pull request number to authenticate through GitHub
         required: true

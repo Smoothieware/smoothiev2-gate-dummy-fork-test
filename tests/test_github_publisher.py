@@ -105,6 +105,17 @@ class PublisherTests(unittest.TestCase):
                                       {'id': 42, 'login': 'gate[bot]'}, expected_pr=999)
             self.assertEqual(api.writes, [])
 
+    def test_missing_artifact_cannot_publish_on_a_new_head_or_base(self):
+        for side, field, value in [('head', 'sha', '9'*40), ('base', 'sha', '8'*40), ('base', 'ref', 'master')]:
+            with self.subTest(side=side, field=field), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                api = SyntheticApi(root, 'missing')
+                api.pr[side][field] = value
+                with self.assertRaisesRegex(ValueError, 'stale or unbound'):
+                    self.module().publish(api.policy, 101, api, root/'publication',
+                                          {'id':42, 'login':'gate[bot]', 'app_id':77})
+                self.assertEqual(api.writes, [])
+
     def test_stale_pr_prevents_any_write(self):
         module=self.module()
         with tempfile.TemporaryDirectory() as temporary:

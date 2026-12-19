@@ -6,6 +6,8 @@ resources. This contract does not make an unisolated worker trustworthy.
 """
 from dataclasses import dataclass
 import re
+import hashlib
+import json
 
 from profiles import PROFILES
 
@@ -84,6 +86,13 @@ def validate_target(repository, workflow, policy):
         raise ValueError('workflow identity does not match trusted policy')
 
 
+def comparison_digest(pr):
+    """Bind the workflow run to its original comparison even if no artifact survives."""
+    base, head = pr['base'], pr['head']
+    fields = [pr['number'], base['repo']['id'], base['ref'], base['sha'], head['repo']['id'], head['sha']]
+    return hashlib.sha256(json.dumps(fields, separators=(',', ':')).encode()).hexdigest()
+
+
 def authenticate_run(run, repository, workflow, policy, *, require_completed=True):
     """Authenticate metadata without reading any PR artifact or trusting its number."""
     validate_target(repository, workflow, policy)
@@ -125,9 +134,9 @@ def _run_on_branch(run, policy, branch, require_completed):
                                'action_required', 'skipped', 'stale', 'startup_failure')):
         raise ValueError('workflow run is not terminal')
     title = run.get('display_title')
-    if not _match(r'Smoothie gate PR [1-9][0-9]{0,9}', title):
+    if not _match(r'Smoothie gate PR [1-9][0-9]{0,9}(?: [0-9a-f]{64})?', title):
         raise ValueError('run name has no unique trusted PR number')
-    number = int(title.rsplit(' ', 1)[1])
+    number = int(title.split()[3])
     return RunIdentity(policy['repository'], policy['repository_id'], number, run['id'],
                        run['run_attempt'], policy['workflow_id'], path, branch, run['head_sha'])
 

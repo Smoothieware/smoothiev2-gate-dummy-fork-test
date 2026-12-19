@@ -7,6 +7,11 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 
 
+def bind_run(run, pr):
+    import dispatch_identity
+    run['display_title'] = f"Smoothie gate PR {pr['number']} {dispatch_identity.comparison_digest(pr)}"
+
+
 def fixture():
     policy = {'repository': 'owner/firmware', 'repository_id': 17, 'default_branch': 'master',
               'workflow_id': 51, 'workflow_path': '.github/workflows/gate-pr.yml',
@@ -29,6 +34,7 @@ def fixture():
     manifest = {'profile': 'v2-prime', 'base': '2' * 40, 'head': '3' * 40,
                 'controller_sha256': '6' * 64,
                 'workflow': binding, 'execution_pins': copy.deepcopy(policy['pins'])}
+    bind_run(run, pr)
     return policy, repository, workflow, run, pr, manifest
 
 

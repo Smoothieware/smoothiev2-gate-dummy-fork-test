@@ -7,6 +7,7 @@
 - Historical review accepts frozen diffs and checks their hashes against the V1 and V2 replay lists.
 
 ### Fixed
+- Bind the build and report to the original comparison even if a superseded worker returns no artifact.
 - After a default branch change, maintainers can pin former workflow revisions for cancellation only.
 - Recording a trace now requires a reason and firmware revision. It leaves reviewed files intact and writes a pending proposal outside the case tree.
 - Planner warnings remain visible when later blocks differ beyond the checker's display limit.
@@ -150,6 +151,7 @@
 - The V2 tool-change reference has source-backed and approximate timing review using a five-actuator simulator; the two-extruder reference remains pending.
 
 ### Fixed
+- Bind the build and report to the original comparison even if a superseded worker returns no artifact.
 
 - Existing manifest provenance rejects float/boolean substitutions for integer identifiers. Local review shares CI's bounded textual diff and retains an error report when diff preparation fails.
 
@@ -225,6 +227,7 @@
 - `scripts/mdkit.py`: shared Markdown helpers (dynamic code fences, fence-aware clipping, mention defusing, square bars).
 
 ### Fixed
+- Bind the build and report to the original comparison even if a superseded worker returns no artifact.
 - Code blocks in stage details rendered as literal backticks; fences are now kept and closed when a log is clipped.
 
 ### Added

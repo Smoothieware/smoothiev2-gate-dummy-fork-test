@@ -16,6 +16,7 @@ import test_ci_checks as check_fixture
 from test_ci_checks import Runtime as CheckRuntime, ROOT
 from test_ci_inputs import digest, PINS
 from test_github_worker import metadata
+from test_dispatch_identity import bind_run
 from sandbox_process import ProcessOutput
 import github_worker
 
@@ -58,6 +59,7 @@ class CiRunTests(unittest.TestCase):
                               shared_library_sha256=digest(inputs / 'lib-smoothie'),
                               toolchain_sha256=PINS[build_prepared.profile.toolchain])
         pr['base']['sha'] = build_prepared.revisions['base']; pr['head']['sha'] = build_prepared.revisions['pr']
+        bind_run(run, pr)
         execution = github_worker.prepare(policy, 101, 2, api)
         manifest.update(execution['binding'], simulator_revision=policy['pins']['sim_ref'],
                         simulator_sha256=digest(simulator), references_sha256=digest(inputs / 'cases'),
