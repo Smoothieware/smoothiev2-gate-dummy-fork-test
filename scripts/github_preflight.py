@@ -41,7 +41,7 @@ def authenticate_inputs(policy, run_id, api, *, attempt=None):
     pr = api(route + '/pulls/' + str(identity.pr))
     binding = dispatch_identity.freeze_pr(identity, pr, policy)
     if run['display_title'] != f"Smoothie gate PR {identity.pr} {dispatch_identity.comparison_digest(pr)}":
-        raise ValueError('dispatched comparison is stale or unbound')
+        raise ValueError('dispatched comparison is stale or unbound (inputs changed or missing)')
     return identity, pr, binding
 
 

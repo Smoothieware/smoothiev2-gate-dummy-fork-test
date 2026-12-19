@@ -15,6 +15,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
 import test_ci_artifact as artifact_fixture
 from test_github_worker import metadata
+from test_dispatch_identity import bind_run
 import ci_artifact
 
 
@@ -24,6 +25,7 @@ class SyntheticApi:
         self.policy, run, self.pr, self.values, _, self.metadata = metadata()
         self.policy['pins'] = copy.deepcopy(binding['execution_pins'])
         self.pr.update(original_pr); run.update(status='completed', conclusion='success')
+        bind_run(run, self.pr)
         if failure == 'bad-check':
             record=json.loads((source/'sim/sim.result.json').read_text());record['status']='fail'
             (source/'sim/sim.result.json').write_text(json.dumps(record))
