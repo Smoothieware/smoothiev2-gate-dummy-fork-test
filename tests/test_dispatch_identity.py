@@ -156,3 +156,32 @@ class ArtifactSelectionTests(unittest.TestCase):
             else:listing={'total_count':0,'artifacts':[]}
             with self.subTest(mode=mode),self.assertRaises(ValueError):
                 dispatch_identity.select_artifact(identity,listing)
+
+class ContributionBranchTests(unittest.TestCase):
+    def test_repository_branch_pairs_and_retarget_without_commit_change(self):
+        import dispatch_identity
+        import github_dispatch
+        for profile, repo, branch, wrong in (
+                ('v2-prime', 'Smoothieware/SmoothieV2', 'unstable', 'edge'),
+                ('v1-lpc1768', 'Smoothieware/Smoothieware', 'edge', 'unstable')):
+            with self.subTest(profile=profile):
+                policy, repository, workflow, run, pr, _ = fixture()
+                policy.update(repository=repo, profile=profile, allowed_base_branches=[branch])
+                repository['full_name'] = repo
+                for key in ('repository', 'head_repository'):
+                    run[key]['full_name'] = repo
+                pr['base']['ref'] = branch
+                request = github_dispatch.request(policy, repository, workflow, pr)
+                self.assertEqual(request['body']['ref'], 'master')
+                identity = dispatch_identity.authenticate_run(run, repository, workflow, policy)
+                old = dispatch_identity.freeze_pr(identity, pr, policy)
+                old['controller_sha256'] = policy['pins']['controller_sha256']
+                self.assertFalse(dispatch_identity.artifact_problems(identity, pr, old, policy))
+                pr['base']['ref'] = 'master'
+                with self.assertRaises(ValueError):
+                    github_dispatch.request(policy, repository, workflow, pr)
+                policy['allowed_base_branches'].append('master')
+                self.assertTrue(dispatch_identity.artifact_problems(identity, pr, old, policy))
+                policy['allowed_base_branches'].append(wrong)
+                with self.assertRaises(ValueError):
+                    github_dispatch.request(policy, repository, workflow, pr)

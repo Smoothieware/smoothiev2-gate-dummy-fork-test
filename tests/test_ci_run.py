@@ -72,7 +72,7 @@ class CiRunTests(unittest.TestCase):
 
     def test_both_profiles_execute_all_components_and_allow_current_report(self):
         module = self.module()
-        for generation, count in ((1, 9), (2, 11)):
+        for generation, count in ((1, 10), (2, 12)):
             with self.subTest(generation=generation), tempfile.TemporaryDirectory() as directory:
                 arguments, api, pr = self.fixture(Path(directory), generation)
                 runtime = Runtime(generation); selected = []

@@ -39,6 +39,10 @@ def _validate_policy(policy):
     if (not isinstance(branches, list) or not branches or
             any(not _match(r'[A-Za-z0-9._/-]{1,200}', branch) for branch in branches)):
         raise ValueError('invalid allowed base branches')
+    for profile in PROFILES.values():
+        if policy['repository'].casefold() == profile.repository.casefold():
+            if policy['profile'] != profile.name or not set(branches) <= {profile.contribution_branch, 'master'}:
+                raise ValueError('unsupported firmware repository, profile or base branch')
     pins = policy.get('pins')
     if (not isinstance(pins, dict) or not _match(REVISION, pins.get('gate_ref')) or
             not _match(REVISION, pins.get('sim_ref')) or
@@ -132,6 +136,13 @@ def freeze_pr(identity, pr, policy):
 
 def validate_pr(pr, number, policy):
     """Validate an API PR against trusted repository and branch policy."""
+    validate_open_pr(pr, number, policy)
+    if pr['base']['ref'] not in policy['allowed_base_branches']:
+        raise ValueError('pull request repositories, branch or revisions are invalid')
+
+
+def validate_open_pr(pr, number, policy):
+    """Validate metadata for revocation even when the new target is out of policy."""
     _validate_policy(policy)
     if (not _positive(number) or number > 9999999999 or
             not isinstance(pr, dict) or type(pr.get('number')) is not int or pr['number'] != number or
@@ -140,7 +151,7 @@ def validate_pr(pr, number, policy):
     base, head = pr.get('base'), pr.get('head')
     if (not isinstance(base, dict) or not isinstance(head, dict) or
             not _same_repository(base.get('repo'), policy) or
-            base.get('ref') not in policy['allowed_base_branches'] or
+            not isinstance(base.get('ref'), str) or not base['ref'] or
             not _match(REVISION, base.get('sha')) or not _match(REVISION, head.get('sha')) or
             not isinstance(head.get('repo'), dict) or not _positive(head['repo'].get('id')) or
             not _match(REPOSITORY, head['repo'].get('full_name'))):
