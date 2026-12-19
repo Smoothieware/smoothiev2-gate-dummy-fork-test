@@ -7,6 +7,7 @@
 - Historical review accepts frozen diffs and checks their hashes against the V1 and V2 replay lists.
 
 ### Fixed
+- After a default branch change, maintainers can pin former workflow revisions for cancellation only.
 - Recording a trace now requires a reason and firmware revision. It leaves reviewed files intact and writes a pending proposal outside the case tree.
 - Planner warnings remain visible when later blocks differ beyond the checker's display limit.
 - On a target branch edit the reporter checks the live pull request and withdraws obsolete successes owned by the gate.

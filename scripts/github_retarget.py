@@ -45,7 +45,7 @@ def withdraw(policy, number, api, output):
         if (branch in policy['allowed_base_branches']
                 and check.get('output', {}).get('summary', '').startswith(f'Base: {branch}@{base}\n')):
             continue
-        run = identity.authenticate_run(api(f'{prefix}/actions/runs/{stamp[2]}'), repository, workflow, policy)
+        run = identity.authenticate_withdrawal(api(f'{prefix}/actions/runs/{stamp[2]}'), repository, workflow, policy)
         if run.pr != number or run.run_id != int(stamp[2]) or run.attempt < int(stamp[3]):
             raise ValueError('prior approval does not belong to this pull request')
         identifier = check.get('id')

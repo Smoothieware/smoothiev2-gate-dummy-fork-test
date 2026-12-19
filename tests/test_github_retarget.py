@@ -75,3 +75,22 @@ class RetargetTests(unittest.TestCase):
             self.withdraw()
         self.assertEqual(self.api.write.call_count, 1)
         self.assertEqual(json.loads((self.out/'4.json').read_text())['status'], 'outcome-uncertain')
+
+    def test_retired_branch_is_for_withdrawal_only(self):
+        self.pr['base']['ref'] = 'other'
+        self.run.update(head_branch='former', path=self.policy['workflow_path'] + '@former')
+        self.policy['withdrawal_revisions'] = {self.run['head_sha']: 'former'}
+        with self.assertRaises(ValueError):
+            github_retarget.identity.authenticate_run(
+                self.run, self.routes[self.prefix], self.routes[self.prefix+'/actions/workflows/51'], self.policy)
+        self.assertEqual(self.withdraw(), [4])
+
+    def test_retired_branch_requires_exact_revision_and_branch(self):
+        self.pr['base']['ref'] = 'other'
+        self.run.update(head_branch='former', path=self.policy['workflow_path'] + '@former')
+        for pins in ({}, {'2'*40: 'former'}, {self.run['head_sha']: 'another'}):
+            self.policy['withdrawal_revisions'] = pins
+            self.out = self.out.parent / ('revision' + str(self.api.call_count))
+            with self.assertRaisesRegex(ValueError, 'unrecognized retired'):
+                self.withdraw()
+        self.api.write.assert_not_called()

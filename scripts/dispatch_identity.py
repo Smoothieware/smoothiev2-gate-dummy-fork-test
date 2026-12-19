@@ -87,6 +87,25 @@ def validate_target(repository, workflow, policy):
 def authenticate_run(run, repository, workflow, policy, *, require_completed=True):
     """Authenticate metadata without reading any PR artifact or trusting its number."""
     validate_target(repository, workflow, policy)
+    return _run_on_branch(run, policy, policy['default_branch'], require_completed)
+
+
+def authenticate_withdrawal(run, repository, workflow, policy):
+    """Cancellation alone can refer to an explicitly retired branch and workflow commit."""
+    validate_target(repository, workflow, policy)
+    branch = policy['default_branch']
+    if isinstance(run, dict) and run.get('head_branch') != branch:
+        retired = policy.get('withdrawal_revisions', {})
+        revision = run.get('head_sha')
+        if (not isinstance(retired, dict) or not _match(REVISION, revision)
+                or not _match(r'[A-Za-z0-9._/-]{1,200}', retired.get(revision))
+                or retired[revision] != run.get('head_branch')):
+            raise ValueError('unrecognized retired workflow revision')
+        branch = retired[revision]
+    return _run_on_branch(run, policy, branch, True)
+
+
+def _run_on_branch(run, policy, branch, require_completed):
     if (not isinstance(run, dict) or not _same_repository(run.get('repository'), policy) or
             not _same_repository(run.get('head_repository'), policy)):
         raise ValueError('workflow repository does not match trusted policy')
@@ -94,7 +113,6 @@ def authenticate_run(run, repository, workflow, policy, *, require_completed=Tru
             run['workflow_id'] != policy['workflow_id']):
         raise ValueError('workflow identity does not match trusted policy')
     path = policy['workflow_path']
-    branch = policy['default_branch']
     if (run.get('event') != 'workflow_dispatch' or run.get('head_branch') != branch or
             run.get('path') not in (path, path + '@' + branch, path + '@refs/heads/' + branch) or
             not _match(REVISION, run.get('head_sha')) or
